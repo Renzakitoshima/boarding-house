@@ -225,11 +225,23 @@ var ADMIN_EMAIL="rahnedelpiasidad@gmail.com"; // you can remove any listing; mus
 function canRemove(h){return !h.sample&&user&&(h.o===user.uid||(isOwner))}
 function paintAuth(){var on=!!user;$("signin").hidden=on||!db;$("signout").hidden=!on;$("f").hidden=!on;
 $("who").textContent=!db?"Setup needed: add your Firebase settings in index.html.":on?"Signed in as "+(user.displayName||user.email):"Sign in to post your boarding house."}
+function showAuthError(e){
+var code=e&&e.code;
+if(code==="auth/unauthorized-domain")$("who").textContent="Google sign-in is blocked for this site. Add renzakitoshima.github.io under Firebase Authentication > Settings > Authorized domains.";
+else if(code==="auth/operation-not-allowed")$("who").textContent="Google sign-in is not enabled in Firebase Authentication. Enable the Google provider, then try again.";
+else $("who").textContent="Google sign-in failed"+(code?" ("+code+")":"")+". Check your connection and Firebase Authentication settings, then try again."
+}
 try{
 if(FIREBASE_CONFIG.apiKey.indexOf("PASTE")===0)throw 0;
 firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();var auth=firebase.auth();
-$("signin").addEventListener("click",function(){var p=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(p).catch(function(){auth.signInWithRedirect(p)})});
+$("signin").addEventListener("click",function(){
+var p=new firebase.auth.GoogleAuthProvider();$("who").textContent="Opening Google sign-in…";
+auth.signInWithPopup(p).catch(function(e){
+if(e.code==="auth/popup-blocked"||e.code==="auth/popup-unsupported")return auth.signInWithRedirect(p);
+throw e
+}).catch(showAuthError)});
 $("signout").addEventListener("click",function(){auth.signOut()});
+auth.getRedirectResult().catch(showAuthError);
 auth.onAuthStateChanged(function(u){user=u;isOwner=!!(u&&u.emailVerified&&u.email===ADMIN_EMAIL);paintAuth();render()});
 db.collection("listings").onSnapshot(function(s){live=s.docs.map(function(d){return clean(d.data(),d.id)});render()},function(){});
 }catch(e){db=null;paintAuth()}
