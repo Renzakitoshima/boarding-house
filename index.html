@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valencia City Boarding House Finder</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef3ef;--surface:#fff;--ink:#14281f;--muted:#55675d;--pine:#17382f;--leaf:#2f6b4f;--sun:#f2b632;--river:#3c7fa6;--line:#d3ddd6;--map:#e3ecdf;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a15;--surface:#16271f;--ink:#e8f0ea;--muted:#9bb0a3;--pine:#0a1411;--leaf:#6fc19a;--line:#2a4034;--map:#1b2f25}}
+:root[data-theme="dark"]{--bg:#0e1a15;--surface:#16271f;--ink:#e8f0ea;--muted:#9bb0a3;--pine:#0a1411;--leaf:#6fc19a;--line:#2a4034;--map:#1b2f25}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;margin:0;line-height:1.1}
+header{background:var(--pine);color:#f2f7f3;padding:40px 20px 56px}
+.wrap{max-width:1180px;margin:0 auto}
+header h1{font-size:clamp(2.2rem,6vw,4rem);font-weight:800;max-width:14ch;letter-spacing:-.02em}
+header p{max-width:52ch;color:#c5d6cb;margin:16px 0 0;font-size:1.1rem}
+.filters{display:flex;flex-wrap:wrap;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:-30px auto 24px;box-shadow:0 8px 24px rgba(10,30,20,.12)}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted);flex:1 1 150px}
+.filters input,.filters select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.filters input:focus-visible,.filters select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start;padding:0 20px 48px}
+.count{margin:0 0 12px;color:var(--muted)}
+.list{display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;display:grid;gap:8px;text-align:left;width:100%;font:inherit;color:inherit}
+.card[aria-pressed="true"]{border-color:var(--leaf);box-shadow:inset 4px 0 0 var(--sun)}
+.card h3{font-size:1.2rem}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.price{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:1.25rem;color:var(--leaf)}
+.price small{font-weight:500;color:var(--muted);font-size:.8rem}
+.meta{color:var(--muted);font-size:.92rem}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:.8rem;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.mapcol{position:sticky;top:12px}
+.map{background:var(--map);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.map iframe,.map #gmap{display:block;width:100%;height:480px;border:0;background:var(--map)}
+.map [hidden]{display:none!important}
+.mapnote{font-size:.85rem;color:var(--muted);margin:10px 2px}
+.mapnote a{color:var(--leaf);font-weight:600}
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}
+.detail h3{font-size:1.15rem;margin-bottom:4px}
+.btn{display:inline-block;margin-top:8px;background:var(--pine);color:#fff;text-decoration:none;font-weight:600;padding:9px 14px;border-radius:8px}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:24px;color:var(--muted)}
+footer{background:var(--pine);color:#c5d6cb;padding:28px 20px}
+footer h2{color:#fff;font-size:1.4rem;margin-bottom:8px}
+
+.tags .new{background:var(--sun);border-color:var(--sun);color:var(--pine);font-weight:600}
+.btn{border:0;cursor:pointer;font:inherit;font-weight:600}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.submit{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;margin:0 20px 48px}
+.submit h2{font-size:1.7rem;margin-bottom:6px}
+.submit>p{color:var(--muted);max-width:60ch;margin:0 0 16px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.fgrid label{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--muted)}
+.fgrid input,.fgrid select,.submit textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+.fgrid input:focus-visible,.fgrid select:focus-visible,.submit textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wide{grid-column:1/-1}
+#f-status{margin:12px 0 0;font-weight:500}#f-status.bad{color:#b3402c}#f-status.ok{color:var(--leaf)}
+@media (prefers-color-scheme:dark){#f-status.bad{color:#ff9a85}}
+#pending{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+.pend{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.cta{display:inline-block;margin-top:18px;background:var(--sun);color:var(--pine);font-weight:600;text-decoration:none;padding:11px 18px;border-radius:8px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}.mapcol{position:static;order:-1}.map iframe,.map #gmap{height:340px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Valencia City Boarding House Finder</h1>
+<p>Find a bedspace, room or family unit in Valencia City, Bukidnon. Filter by price and barangay, then see where each place sits on the map.</p>
+<a class="cta" href="#list-yours">List your boarding house</a>
+</div></header>
+
+<main class="wrap">
+<section class="filters" aria-label="Filters">
+<label>Search<input id="q" type="search" placeholder="Name, barangay or landmark"></label>
+<label>Barangay<select id="brgy"><option value="">All barangays</option></select></label>
+<label>Room type<select id="type"><option value="">Any type</option><option>Bedspace</option><option>Single room</option><option>Family unit</option></select></label>
+<label>Max price per month<select id="max"><option value="99999">Any price</option><option value="1000">₱1,000</option><option value="2000">₱2,000</option><option value="3000">₱3,000</option><option value="5000">₱5,000</option></select></label>
+</section>
+
+<div class="layout">
+<section aria-label="Listings">
+<p class="count" id="count" aria-live="polite"></p>
+<div class="list" id="list"></div>
+</section>
+<aside class="mapcol" aria-label="Map of Valencia City">
+<div class="map">
+<div id="gmap" role="application" aria-label="Google Map of Valencia City with boarding house pins" hidden></div>
+<iframe id="gembed" title="Google Map of Valencia City" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+</div>
+<p class="mapnote">Pins are placed near each barangay and are approximate, so confirm the exact address with the owner. Map not showing? <a href="https://www.google.com/maps/search/boarding+house+Valencia+City+Bukidnon" target="_blank" rel="noopener">Open Valencia City boarding houses in Google Maps</a>.</p>
+<div class="detail" id="detail"></div>
+</aside>
+</div>
+<section class="submit" id="list-yours" aria-label="List your boarding house">
+<h2>List your boarding house</h2>
+<p>Owners can promote a room or bedspace here for free. Sign in with Google, fill in the form, and your listing goes live right away.</p>
+<div id="auth" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px"><span id="who" class="meta">Checking sign-in…</span><button class="btn" type="button" id="signin" style="margin-top:0" hidden>Sign in with Google</button><button class="btn alt" type="button" id="signout" style="margin-top:0" hidden>Sign out</button></div>
+<form id="f" novalidate hidden><div class="fgrid">
+<label>Boarding house name<input id="f-n" maxlength="60" required></label>
+<label>Barangay<select id="f-b" required><option value="">Choose barangay</option></select></label>
+<label>Room type<select id="f-t"><option>Bedspace</option><option>Single room</option><option>Family unit</option></select></label>
+<label>Price per month (₱)<input id="f-p" type="number" min="100" max="99999" inputmode="numeric" required></label>
+<label>Landmark or directions<input id="f-l" maxlength="90" placeholder="Near the public market"></label>
+<label>Amenities, separated by commas<input id="f-a" placeholder="Wi-Fi, Own CR, Parking"></label>
+<label class="wide">Contact (phone number or https:// link to your Facebook page)<input id="f-c" maxlength="120" required></label>
+</div>
+<button class="btn" type="submit" style="margin-top:14px;padding:11px 18px">Send my listing</button>
+<p id="f-status" role="status" aria-live="polite"></p>
+<div id="fallback" hidden><textarea id="f-copy" rows="8" readonly aria-label="Listing text to copy"></textarea><button class="btn" type="button" id="f-copyBtn">Copy listing text</button></div>
+</form>
+<div id="pending" hidden></div>
+</section>
+</main>
+
+<footer><div class="wrap">
+<h2>Own a boarding house in Valencia City?</h2>
+<p>Places marked Sample are examples. Listings marked Listed by owner were posted by the owners themselves. Confirm prices and availability with the owner before you pay a deposit.</p>
+</div></footer>
+
+<script>
+var GOOGLE_MAPS_API_KEY=""; // Paste your Google Maps JavaScript API key between the quotes for interactive price pins.
+var SAMPLES=[
+{id:"s1",n:"Pine Ridge Bedspace",b:"Poblacion",t:"Bedspace",p:900,near:"Near the public market",a:["Wi-Fi","Shared CR","Female only"],lat:7.9055,lng:125.0935},
+{id:"s2",n:"Lumbo Student Lodge",b:"Lumbo",t:"Single room",p:2200,near:"Near the Sayre Highway terminal",a:["Own CR","Wi-Fi","Water included"],lat:7.8985,lng:125.0830},
+{id:"s3",n:"Batangan Family Units",b:"Batangan",t:"Family unit",p:3800,near:"Quiet street near the school",a:["2 bedrooms","Parking","Kitchen"],lat:7.9115,lng:125.0565},
+{id:"s4",n:"Mailag Budget Rooms",b:"Mailag",t:"Single room",p:1500,near:"Walk to the jeepney stop",a:["Shared CR","Curfew 10 PM"],lat:7.9710,lng:125.1360},
+{id:"s5",n:"Sinayawan Workers\u2019 Inn",b:"Sinayawan",t:"Bedspace",p:1100,near:"Close to the highway",a:["Male only","Lockers","Cooking area"],lat:7.8760,lng:125.1015},
+{id:"s6",n:"Lurogan Garden Rooms",b:"Lurogan",t:"Single room",p:2800,near:"Fenced compound with garden",a:["Own CR","Parking","Wi-Fi"],lat:7.9310,lng:125.0620},
+{id:"s7",n:"Town Center Apartelle",b:"Poblacion",t:"Family unit",p:4800,near:"Steps from the City Hall area",a:["Aircon","Own CR","Parking"],lat:7.9030,lng:125.0915},
+{id:"s8",n:"Bagontaas View Bedspace",b:"Bagontaas",t:"Bedspace",p:800,near:"Cool highland air, short ride to town",a:["Mixed","Shared CR","Study area"],lat:7.9460,lng:125.1265}
+].map(function(h){h.sample=true;h.c="Sample listing, no contact";return h});
+var CITY={lat:7.9042,lng:125.0928};
+// Approximate barangay centers [lat, lng]
+var places={Poblacion:[7.9042,125.0928],Lumbo:[7.8971,125.0818],Batangan:[7.9100,125.0550],Mailag:[7.9723,125.1377],Sinayawan:[7.8750,125.1000],Lurogan:[7.9300,125.0600],Bagontaas:[7.9450,125.1250]};
+var TYPES=["Bedspace","Single room","Family unit"];
+var live=[],pending=[],sel=null,db=null,user=null,isOwner=false,$=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function peso(n){return "₱"+Number(n).toLocaleString("en-PH")}
+function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)}
+function clean(x,id){
+var b=places[x.b]?x.b:"Poblacion",pt=places[b],h=hash(id);
+return {id:id,n:String(x.n||"Untitled").slice(0,60),b:b,t:TYPES.indexOf(x.t)>-1?x.t:"Bedspace",p:Math.max(0,Math.min(99999,Number(x.p)||0)),near:String(x.near||"").slice(0,90),
+a:(Array.isArray(x.a)?x.a:[]).slice(0,6).map(function(s){return String(s).slice(0,24)}),c:String(x.c||"").slice(0,120),
+lat:pt[0]+((h%41)-20)*0.0002,lng:pt[1]+((((h>>8)%41))-20)*0.0002,sample:false,o:String(x.o||"")}}
+Object.keys(places).sort().forEach(function(b){[$("brgy"),$("f-b")].forEach(function(s){var o=document.createElement("option");o.textContent=b;s.appendChild(o)})});
+var mode="embed",gmap=null,markers={},lastSig=null,lastSel=null;
+function embedSrc(h){var q=h?h.lat+","+h.lng+"("+h.n+")":"boarding house in Valencia City, Bukidnon";return "https://www.google.com/maps?q="+encodeURIComponent(q)+"&z="+(h?16:13)+"&output=embed"}
+function pinIcon(h,on){var l=h.p>=1000?(h.p/1000).toFixed(h.p%1000?1:0)+"k":String(h.p);
+var svg='<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="'+(on?20:16)+'" fill="'+(on?"#f2b632":"#17382f")+'" stroke="'+(on?"#17382f":"#ffffff")+'" stroke-width="3"/><text x="24" y="28" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="12" fill="'+(on?"#17382f":"#ffffff")+'">'+l+'</text></svg>';
+return {url:"data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg),scaledSize:new google.maps.Size(48,48),anchor:new google.maps.Point(24,24)}}
+function scrollToCard(id){Array.prototype.forEach.call($("list").children,function(c){if(c.getAttribute("data-id")===id&&c.scrollIntoView)c.scrollIntoView({block:"nearest",behavior:"smooth"})})}
+function updatePins(r,h){
+var keep={};r.forEach(function(x){keep[x.id]=1});
+Object.keys(markers).forEach(function(id){if(!keep[id]){markers[id].setMap(null);delete markers[id]}});
+r.forEach(function(x){var on=x.id===sel,m=markers[x.id];
+if(!m){m=new google.maps.Marker({position:{lat:x.lat,lng:x.lng},map:gmap,title:x.n+", "+peso(x.p),optimized:false});
+m.addListener("click",function(){sel=x.id;render();scrollToCard(x.id)});markers[x.id]=m}
+m.setIcon(pinIcon(x,on));m.setZIndex(on?999:1)});
+var sig=r.map(function(x){return x.id}).join(",");
+if(sig!==lastSig){lastSig=sig;
+if(r.length===1){gmap.setCenter({lat:r[0].lat,lng:r[0].lng});gmap.setZoom(15)}
+else if(r.length){var b=new google.maps.LatLngBounds();r.forEach(function(x){b.extend({lat:x.lat,lng:x.lng})});gmap.fitBounds(b,60)}
+else{gmap.setCenter(CITY);gmap.setZoom(13)}}
+if(h&&h.id!==lastSel){gmap.panTo({lat:h.lat,lng:h.lng});if(gmap.getZoom()<15)gmap.setZoom(15)}
+lastSel=h?h.id:null}
+function updateMap(r){
+var h=sel?all().filter(function(x){return x.id===sel})[0]:null;
+if(mode==="js"&&gmap){try{updatePins(r,h)}catch(e){useEmbed()}return}
+var f=$("gembed"),u=embedSrc(h);if(f.getAttribute("src")!==u)f.setAttribute("src",u)}
+function useEmbed(){mode="embed";gmap=null;markers={};$("gmap").hidden=true;$("gmap").innerHTML="";$("gembed").hidden=false;updateMap(get())}
+window.initGMap=function(){try{
+gmap=new google.maps.Map($("gmap"),{center:CITY,zoom:13,mapTypeControl:false,streetViewControl:false,clickableIcons:false});
+mode="js";$("gembed").hidden=true;$("gmap").hidden=false;lastSig=null;lastSel=null;updateMap(get())}catch(e){useEmbed()}};
+window.gm_authFailure=function(){useEmbed()};
+function loadGoogleMaps(){if(!GOOGLE_MAPS_API_KEY)return;
+var s=document.createElement("script");s.async=true;s.onerror=useEmbed;
+s.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(GOOGLE_MAPS_API_KEY)+"&callback=initGMap&loading=async";
+document.head.appendChild(s)}
+function all(){return live.concat(SAMPLES)}
+function get(){var q=$("q").value.trim().toLowerCase(),b=$("brgy").value,t=$("type").value,m=+$("max").value;
+return all().filter(function(h){return (!b||h.b===b)&&(!t||h.t===t)&&h.p<=m&&(!q||(h.n+" "+h.b+" "+h.near).toLowerCase().indexOf(q)>-1)})}
+function contactHtml(c){if(!c)return "";var t=esc(c);return /^https:\/\//.test(c)?'<p class="meta">Contact: <a href="'+t+'" target="_blank" rel="noopener">'+t+'</a></p>':'<p class="meta">Contact: '+t+'</p>'}
+function render(){var r=get();
+if(sel&&!r.some(function(h){return h.id===sel}))sel=null;
+$("count").textContent=r.length+(r.length===1?" place":" places")+" in Valencia City";
+$("list").innerHTML=r.length?r.map(function(h){return '<button class="card" data-id="'+esc(h.id)+'" aria-pressed="'+(h.id===sel)+'"><div class="row"><h3>'+esc(h.n)+'</h3><div class="price">'+peso(h.p)+' <small>/ month</small></div></div><div class="meta">'+esc(h.t)+' in '+esc(h.b)+(h.near?'. '+esc(h.near)+'.':'.')+'</div><div class="tags">'+(h.sample?'<span>Sample</span>':'<span class="new">Listed by owner</span>')+h.a.map(function(x){return '<span>'+esc(x)+'</span>'}).join("")+'</div></button>'}).join(""):'<div class="empty">No boarding houses match these filters. Try a higher price or choose all barangays.</div>';
+updateMap(r);
+var h=all().filter(function(x){return x.id===sel})[0];
+$("detail").innerHTML=h?'<h3>'+esc(h.n)+'</h3><div class="meta">'+esc(h.t)+' in '+esc(h.b)+', Valencia City.'+(h.near?' '+esc(h.near)+'.':'')+'</div><div class="price">'+peso(h.p)+' <small>/ month</small></div>'+contactHtml(h.c)+'<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+h.lat+','+h.lng+'">Open in Google Maps</a> <a class="btn alt" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+h.lat+','+h.lng+'">Directions</a>'+(canRemove(h)?' <button class="btn alt" data-remove="'+esc(h.id)+'">Remove my listing</button>':''):'<div class="meta">Select a listing or a map pin to see details here. Pin labels show the monthly price.</div>'}
+function renderPending(){var box=$("pending");
+if(!isOwner){box.hidden=true;return}
+box.hidden=false;
+box.innerHTML='<h3>Waiting for your approval ('+pending.length+')</h3>'+(pending.length?pending.map(function(h){return '<div class="pend"><div><strong>'+esc(h.n)+'</strong> <span class="meta">'+esc(h.t)+', '+esc(h.b)+', '+peso(h.p)+'. '+esc(h.c)+'</span></div><div><button class="btn" data-approve="'+esc(h.id)+'">Approve</button> <button class="btn alt" data-reject="'+esc(h.id)+'">Reject</button></div></div>'}).join(""):'<p class="meta">No new submissions.</p>')}
+function pick(e){var el=e.target.closest("[data-id]");if(!el)return;sel=el.getAttribute("data-id");render()}
+$("list").addEventListener("click",pick);
+["q","brgy","type","max"].forEach(function(i){$(i).addEventListener("input",render)});
+$("detail").addEventListener("click",function(e){var id=e.target.getAttribute("data-remove");if(id&&db&&confirmStep(e.target))db.doc("listings/"+id).delete().catch(function(){})});
+var armed=null;function confirmStep(b){if(armed===b){armed=null;return true}armed=b;b.textContent="Click again to remove";return false}
+$("pending").addEventListener("click",function(e){var a=e.target.getAttribute("data-approve"),r=e.target.getAttribute("data-reject");
+if(a){var h=pending.filter(function(x){return x.id===a})[0];if(h)db.doc("listings/"+a).set({n:h.n,b:h.b,t:h.t,p:h.p,near:h.near,a:h.a,c:h.c}).then(function(){return db.doc("submissions/"+a).delete()}).catch(function(){})}
+if(r)db.doc("submissions/"+r).delete().catch(function(){})});
+function status(t,bad){var s=$("f-status");s.textContent=t;s.className=bad?"bad":"ok"}
+$("f").addEventListener("submit",function(e){e.preventDefault();
+var d={n:$("f-n").value.trim().slice(0,60),b:$("f-b").value,t:$("f-t").value,p:Math.round(Number($("f-p").value)),near:$("f-l").value.trim().slice(0,90),
+a:$("f-a").value.split(",").map(function(s){return s.trim().slice(0,24)}).filter(Boolean).slice(0,6),c:$("f-c").value.trim().slice(0,120)};
+if(!d.n||!d.b||!d.c||!(d.p>=100&&d.p<=99999)){status("Fill in the name, barangay, a monthly price of ₱100 or more, and your contact details.",true);return}
+if(!db||!user){status("Sign in with Google first.",true);return}
+d.o=user.uid;d.at=firebase.firestore.FieldValue.serverTimestamp();
+status("Posting…",false);
+db.collection("listings").add(d).then(function(){status("Done. Your listing is now live on the map.",false);$("f").reset()}).catch(function(){status("Could not post your listing. Check your connection and try again.",true)})});
+function fallback(text){$("fallback").hidden=false;$("f-copy").value=text;status("Online submitting isn\u2019t available for you right now. Copy the text below and send it to the page owner.",true)}
+$("f-copyBtn").addEventListener("click",function(){var t=$("f-copy");t.select();try{document.execCommand("copy");status("Copied. Send it to the page owner.",false)}catch(x){}});
+render();
+loadGoogleMaps();
+// ---- Firebase setup: paste your own values from the Firebase console ----
+var FIREBASE_CONFIG={apiKey:"AIzaSyA2x025TobQWm0xB109OE5mlwGW4tOZcgk",authDomain:"valencia-boarding-house.firebaseapp.com",projectId:"valencia-boarding-house",appId:"1:672940398185:web:5e26e19fca82830a92b4f8"};
+var ADMIN_EMAIL="rahnedelpiasidad@gmail.com"; // you can remove any listing; must match firestore.rules
+function canRemove(h){return !h.sample&&user&&(h.o===user.uid||(isOwner))}
+function paintAuth(){var on=!!user;$("signin").hidden=on||!db;$("signout").hidden=!on;$("f").hidden=!on;
+$("who").textContent=!db?"Setup needed: add your Firebase settings in index.html.":on?"Signed in as "+(user.displayName||user.email):"Sign in to post your boarding house."}
+try{
+if(FIREBASE_CONFIG.apiKey.indexOf("PASTE")===0)throw 0;
+firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();var auth=firebase.auth();
+$("signin").addEventListener("click",function(){var p=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(p).catch(function(){auth.signInWithRedirect(p)})});
+$("signout").addEventListener("click",function(){auth.signOut()});
+auth.onAuthStateChanged(function(u){user=u;isOwner=!!(u&&u.emailVerified&&u.email===ADMIN_EMAIL);paintAuth();render()});
+db.collection("listings").onSnapshot(function(s){live=s.docs.map(function(d){return clean(d.data(),d.id)});render()},function(){});
+}catch(e){db=null;paintAuth()}
+</script>
+</body>
+</html>
